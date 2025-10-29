@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cybercrime Predictive Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { background-color: #1a202c; color: #edf2f7; }
+    .card { background-color: #2d3748; border-radius: 0.5rem; padding: 1rem; margin: 0.5rem; }
+    .heat-low { background-color: #48bb78; }
+    .heat-medium { background-color: #f6e05e; color: #1a202c; }
+    .heat-high { background-color: #f56565; }
+  </style>
+</head>
+<body class="p-6">
+
+  <!-- Password Prompt -->
+  <div id="passwordScreen" class="flex flex-col items-center justify-center h-screen">
+    <h2 class="text-2xl mb-4">Enter Password to Access Dashboard</h2>
+    <input type="password" id="passwordInput" class="p-2 rounded text-black" placeholder="Password">
+    <button onclick="checkPassword()" class="bg-blue-600 px-4 py-2 rounded mt-2 hover:bg-blue-700">Enter</button>
+    <p id="passwordError" class="text-red-500 mt-2 hidden">Incorrect password!</p>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="dashboard" class="hidden">
+    <h1 class="text-3xl font-bold mb-6">Cybercrime Predictive Dashboard</h1>
+
+    <!-- Dashboard Overview -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="card text-center">
+        <h3 class="font-bold">Total Alerts</h3>
+        <p id="totalAlerts" class="text-2xl">150</p>
+      </div>
+      <div class="card text-center">
+        <h3 class="font-bold">High Risk Cases</h3>
+        <p id="highRisk" class="text-2xl">45</p>
+      </div>
+      <div class="card text-center">
+        <h3 class="font-bold">Predicted Fraud</h3>
+        <p id="predictedFraud" class="text-2xl">20</p>
+      </div>
+      <div class="card text-center">
+        <h3 class="font-bold">Resolved Cases</h3>
+        <p id="resolvedCases" class="text-2xl">80</p>
+      </div>
+    </div>
+
+    <!-- Risk Heatmap -->
+    <h2 class="text-xl font-bold mb-2">Risk Heatmap by City</h2>
+    <div class="grid grid-cols-3 md:grid-cols-6 gap-2 mb-6">
+      <div class="card heat-high text-center cursor-pointer" onclick="showCityDetails('Mumbai')">Mumbai</div>
+      <div class="card heat-medium text-center cursor-pointer" onclick="showCityDetails('Delhi')">Delhi</div>
+      <div class="card heat-low text-center cursor-pointer" onclick="showCityDetails('Bangalore')">Bangalore</div>
+      <div class="card heat-high text-center cursor-pointer" onclick="showCityDetails('Chennai')">Chennai</div>
+      <div class="card heat-medium text-center cursor-pointer" onclick="showCityDetails('Kolkata')">Kolkata</div>
+      <div class="card heat-low text-center cursor-pointer" onclick="showCityDetails('Hyderabad')">Hyderabad</div>
+    </div>
+
+    <!-- Law Enforcement Teams -->
+    <h2 class="text-xl font-bold mb-2">Law Enforcement Teams</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="card">
+        <h3 class="font-bold">Cyber Police Mumbai</h3>
+        <p>Cases Solved: 50</p>
+        <p>Avg Response: 2 days</p>
+      </div>
+      <div class="card">
+        <h3 class="font-bold">Delhi Cyber Cell</h3>
+        <p>Cases Solved: 40</p>
+        <p>Avg Response: 3 days</p>
+      </div>
+      <div class="card">
+        <h3 class="font-bold">Bangalore Cyber Team</h3>
+        <p>Cases Solved: 30</p>
+        <p>Avg Response: 1.5 days</p>
+      </div>
+    </div>
+
+    <!-- Law & Compliance -->
+    <h2 class="text-xl font-bold mb-2">Law & Compliance</h2>
+    <div class="mb-6">
+      <button class="bg-gray-700 px-3 py-2 rounded w-full text-left" onclick="toggleAccordion('law1')">IT Act 2000</button>
+      <div id="law1" class="hidden p-2 bg-gray-800">
+        Covers hacking, phishing, data theft. Penalties vary up to 3 years imprisonment.
+      </div>
+
+      <button class="bg-gray-700 px-3 py-2 rounded w-full text-left mt-2" onclick="toggleAccordion('law2')">Payment Security Guidelines</button>
+      <div id="law2" class="hidden p-2 bg-gray-800">
+        Regulations for digital payments and anti-fraud measures.
+      </div>
+    </div>
+
+    <!-- Analytics Section -->
+    <h2 class="text-xl font-bold mb-2">Analytics</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card">
+        <h3 class="font-bold mb-2">Fraud Trends (Monthly)</h3>
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-2">Risk Category Breakdown</h3>
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- City Details Modal -->
+  <div id="cityModal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex justify-center items-center">
+    <div class="bg-gray-800 rounded-lg p-6 w-80 text-center relative">
+      <button onclick="closeCityModal()" class="absolute top-2 right-3 text-white text-xl">&times;</button>
+      <h2 id="cityName" class="text-2xl font-bold mb-3"></h2>
+      <p id="cityDetails" class="text-gray-300"></p>
+    </div>
+  </div>
+
+  <script>
+    // Password Function
+    function checkPassword() {
+      const password = document.getElementById('passwordInput').value;
+      if(password === 'admin123') {
+        document.getElementById('passwordScreen').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+      } else {
+        document.getElementById('passwordError').classList.remove('hidden');
+      }
+    }
+
+    // Accordion toggle
+    function toggleAccordion(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle('hidden');
+    }
+
+    // City data
+    const cityData = {
+      "Mumbai": {
+        risk: "High",
+        alerts: 60,
+        cases: 45,
+        team: "Cyber Police Mumbai",
+        notes: "Major phishing and crypto scam hotspot. Increased digital surveillance in progress."
+      },
+      "Delhi": {
+        risk: "Medium",
+        alerts: 40,
+        cases: 30,
+        team: "Delhi Cyber Cell",
+        notes: "Frequent UPI and data theft attempts. Awareness programs active."
+      },
+      "Bangalore": {
+        risk: "Low",
+        alerts: 25,
+        cases: 15,
+        team: "Bangalore Cyber Team",
+        notes: "Low crime rate, mostly social engineering attempts."
+      },
+      "Chennai": {
+        risk: "High",
+        alerts: 50,
+        cases: 40,
+        team: "Chennai Cyber Crime Wing",
+        notes: "Spike in cryptocurrency scams in 2025."
+      },
+      "Kolkata": {
+        risk: "Medium",
+        alerts: 35,
+        cases: 22,
+        team: "Kolkata Cyber Security Unit",
+        notes: "Phishing attacks through fake payment portals."
+      },
+      "Hyderabad": {
+        risk: "Low",
+        alerts: 20,
+        cases: 10,
+        team: "Hyderabad Cyber Safety Division",
+        notes: "Mostly online shopping fraud; under active monitoring."
+      }
+    };
+
+    // Show city modal
+    function showCityDetails(city) {
+      const data = cityData[city];
+      document.getElementById("cityName").innerText = city + " — " + data.risk + " Risk";
+      document.getElementById("cityDetails").innerHTML = `
+        <p><strong>Team:</strong> ${data.team}</p>
+        <p><strong>Alerts:</strong> ${data.alerts}</p>
+        <p><strong>Cases:</strong> ${data.cases}</p>
+        <p><strong>Notes:</strong> ${data.notes}</p>
+      `;
+      document.getElementById("cityModal").classList.remove("hidden");
+    }
+
+    function closeCityModal() {
+      document.getElementById("cityModal").classList.add("hidden");
+    }
+
+    // Chart.js Example
+    const ctxTrend = document.getElementById('trendChart').getContext('2d');
+    const trendChart = new Chart(ctxTrend, {
+      type: 'line',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May','Jun'],
+        datasets: [{
+          label: 'Fraud Cases',
+          data: [12, 19, 15, 20, 25, 18],
+          borderColor: 'rgba(66, 153, 225, 1)',
+          backgroundColor: 'rgba(66, 153, 225, 0.2)',
+          fill: true,
+          tension: 0.4
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: 'white' } } },
+        scales: {
+          x: { ticks: { color: 'white' }, grid: { color: '#4a5568' } },
+          y: { ticks: { color: 'white' }, grid: { color: '#4a5568' } }
+        }
+      }
+    });
+
+    const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+    const categoryChart = new Chart(ctxCategory, {
+      type: 'pie',
+      data: {
+        labels: ['UPI Fraud','Phishing','Crypto Scam','Data Breach'],
+        datasets: [{
+          data: [40,25,20,15],
+          backgroundColor: ['#f56565','#ecc94b','#48bb78','#4299e1']
+        }]
+      },
+      options: {
+        plugins: { legend: { labels: { color: 'white' } } }
+      }
+    });
+  </script>
+
+</body>
+</html>
+
